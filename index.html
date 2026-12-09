@@ -15,12 +15,12 @@
       <span class="word">Shop<span>io</span></span>
     </a>
   </header>
-
+ 
   <main>
     <section class="hero">
       <h1>Snap it. Find it. <span>Pay less.</span></h1>
       <p class="sub">Upload a photo of any product. Shopio finds it in stores near you and on AliExpress, then picks the best deal.</p>
-
+ 
       <form id="form" class="card" novalidate>
         <label id="drop" class="drop" for="file" tabindex="0">
           <input id="file" name="image" type="file" accept="image/*" hidden>
@@ -34,29 +34,39 @@
             <button type="button" id="clear" class="clear" aria-label="Remove photo">×</button>
           </div>
         </label>
-
+ 
         <div class="row">
-          <input id="desc" name="description" type="text" maxlength="200" placeholder="Optional: add a short description (brand, color, size…)">
+          <input id="desc" name="description" type="text" maxlength="200" placeholder="Describe the product for more accurate results (type, color, size…)">
           <select id="country" name="country" aria-label="Your country"></select>
         </div>
-
+ 
         <button id="go" class="go" type="submit">Search</button>
         <p id="msg" class="msg" role="alert" hidden></p>
       </form>
     </section>
-
+ 
     <section id="loading" class="loading" hidden>
       <div class="spinner" aria-hidden="true"></div>
       <p>Searching stores… this can take up to 20 seconds.</p>
     </section>
-
+ 
     <section id="results" class="results" hidden></section>
+    <section class="how">
+      <h2>How Shopio works</h2>
+      <ol>
+        <li><b>Upload a photo</b> of a product you like, or describe it in a few words.</li>
+        <li><b>Shopio searches</b> online stores and compares prices, ratings and delivery information.</li>
+        <li><b>You see the best deals</b> and open the store to buy. Shopio never sells products itself.</li>
+      </ol>
+    </section>
+ 
   </main>
-
+ 
   <footer>
     <p>Shopio may earn a commission when you buy through links to some stores, at no extra cost to you. Prices, ratings and delivery times come from the stores and can change. Missing information is shown as “Not available”.</p>
   </footer>
-
+ 
   <script src="/app.js"></script>
 </body>
 </html>
+ 
