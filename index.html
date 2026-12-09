@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopio – Find any product. Pay less.</title>
+  <meta name="description" content="Upload a photo of a product and Shopio finds it from local brands and budget stores, then shows you the best deal.">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Shopio home">
+      <img src="/assets/logo-bag.png" alt="" width="44" height="44">
+      <span class="word">Shop<span>io</span></span>
+    </a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Snap it. Find it. <span>Pay less.</span></h1>
+      <p class="sub">Upload a photo of any product. Shopio finds it in stores near you and on AliExpress, then picks the best deal.</p>
+
+      <form id="form" class="card" novalidate>
+        <label id="drop" class="drop" for="file" tabindex="0">
+          <input id="file" name="image" type="file" accept="image/*" hidden>
+          <div id="dropEmpty" class="drop-empty">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FF6A00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.5l1-1.5h7L16.5 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+            <strong>Tap to upload or take a photo</strong>
+            <span>or drag &amp; drop an image here</span>
+          </div>
+          <div id="preview" class="preview" hidden>
+            <img id="previewImg" alt="Your product photo">
+            <button type="button" id="clear" class="clear" aria-label="Remove photo">×</button>
+          </div>
+        </label>
+
+        <div class="row">
+          <input id="desc" name="description" type="text" maxlength="200" placeholder="Optional: add a short description (brand, color, size…)">
+          <select id="country" name="country" aria-label="Your country"></select>
+        </div>
+
+        <button id="go" class="go" type="submit">Search</button>
+        <p id="msg" class="msg" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="loading" class="loading" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Searching stores… this can take up to 20 seconds.</p>
+    </section>
+
+    <section id="results" class="results" hidden></section>
+  </main>
+
+  <footer>
+    <p>Shopio may earn a commission when you buy through links to some stores, at no extra cost to you. Prices, ratings and delivery times come from the stores and can change. Missing information is shown as “Not available”.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
