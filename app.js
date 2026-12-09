@@ -72,7 +72,7 @@
     opts = opts || {};
     var a = el('article', 'item' + (opts.best ? ' best' : ''));
     var th = el('div', 'thumb');
-    if (it.image) { var im = el('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; th.appendChild(im); }
+    if (it.image) { var im = el('img'); im.src = it.image; im.alt = ''; if (it.thumb && it.thumb !== it.image) im.onerror = function () { im.onerror = null; im.src = it.thumb; }; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; th.appendChild(im); }
     a.appendChild(th);
     var b = el('div', 'body');
     b.appendChild(el('span', 'tag' + (opts.best ? ' best' : ''), opts.best ? 'Best deal' : it.matchType));
