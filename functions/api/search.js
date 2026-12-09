@@ -82,7 +82,8 @@ function normalizeLens(m) {
     rating: num(m.rating),
     reviews: num(m.reviews),
     delivery: null,
-    image: safeUrl(m.thumbnail),
+    image: safeUrl(m.image) || safeUrl(m.thumbnail),
+    thumb: safeUrl(m.thumbnail),
     url: safeUrl(m.link),
     matchType: 'Visual match',
   };
@@ -333,7 +334,6 @@ export async function onRequestPost({ request, env }) {
     let budget = [];
     let aliexpressStatus = 'pending';
     if (!apiReady) {
-      aliFound.forEach((m) => { if (!m.delivery) m.delivery = 'Shipped by AliExpress sellers (time varies)'; });
       budget = rankTop(aliFound, 4);
       aliexpressStatus = 'google';
     } else {
@@ -349,6 +349,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
+    budget.forEach((m) => { m.delivery = 'Click “View deal” to see full delivery details'; });
     const bestDeal = pickBest([local, budget]);
     
 
