@@ -1,13 +1,13 @@
 // Shopio search endpoint (single file: ranking + SerpApi + AliExpress)
- 
+
 // Ranking: balances rating, review count, price, delivery info and match quality.
 // Missing data is never invented: unknown values get a neutral score.
- 
+
 function scoreItems(items) {
   const prices = items.map((i) => i.price).filter((p) => typeof p === 'number' && p > 0);
   const min = prices.length ? Math.min(...prices) : null;
   const max = prices.length ? Math.max(...prices) : null;
- 
+
   return items.map((i) => {
     const ratingPart = typeof i.rating === 'number' ? Math.min(i.rating / 5, 1) : 0.5;
     const reviewsPart =
@@ -25,24 +25,24 @@ function scoreItems(items) {
     return { ...i, score: Math.round(score * 1000) / 1000 };
   });
 }
- 
+
 function rankTop(items, n = 4) {
   const scored = scoreItems(items);
   const withPrice = scored.filter((i) => typeof i.price === 'number').sort((a, b) => b.score - a.score);
   const noPrice = scored.filter((i) => typeof i.price !== 'number').sort((a, b) => b.score - a.score);
   return [...withPrice, ...noPrice].slice(0, n);
 }
- 
+
 function pickBest(lists) {
   const all = lists.flat().filter((i) => typeof i.price === 'number');
   if (!all.length) return null;
   return all.reduce((a, b) => (b.score > a.score ? b : a));
 }
- 
+
 // SerpApi helpers: Google Lens (search by image) and Google Shopping (local stores).
- 
+
 const BLOCKED_STORES = /aliexpress|temu|shein|alibaba|dhgate|\bwish\b|wish\.com/i;
- 
+
 async function serp(params, key) {
   const u = new URL('https://serpapi.com/search.json');
   for (const [k, v] of Object.entries({ ...params, api_key: key })) {
@@ -64,13 +64,13 @@ async function serp(params, key) {
   }
   return data;
 }
- 
+
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
- 
+
 function safeUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null;
 }
- 
+
 function normalizeLens(m) {
   const p = m.price || {};
   return {
@@ -87,7 +87,7 @@ function normalizeLens(m) {
     matchType: 'Visual match',
   };
 }
- 
+
 function normalizeShopping(s) {
   return {
     title: s.title || 'Untitled product',
@@ -103,11 +103,11 @@ function normalizeShopping(s) {
     matchType: 'Similar product',
   };
 }
- 
+
 function isLocal(item) {
   return item.url && !BLOCKED_STORES.test(`${item.store || ''} ${item.url}`);
 }
- 
+
 function pickQuery(matches) {
   // Choose the title that best agrees with the others (the most common product words),
   // so one off-topic result (like a news page) cannot decide the search.
@@ -124,7 +124,7 @@ function pickQuery(matches) {
   }
   return cleanQuery(best.m.title);
 }
- 
+
 function cleanQuery(title) {
   if (!title) return '';
   return title
@@ -135,7 +135,7 @@ function cleanQuery(title) {
     .slice(0, 8)
     .join(' ');
 }
- 
+
 function dedupe(items) {
   const seen = new Set();
   return items.filter((i) => {
@@ -145,12 +145,12 @@ function dedupe(items) {
     return true;
   });
 }
- 
+
 // AliExpress Affiliate API (aliexpress.affiliate.product.query).
 // Needs ALI_APP_KEY, ALI_APP_SECRET, ALI_TRACKING_ID (available after AliExpress approves the account).
- 
+
 const GATEWAY = 'https://api-sg.aliexpress.com/sync';
- 
+
 async function sign(params, secret) {
   const base = Object.keys(params)
     .sort()
@@ -166,11 +166,11 @@ async function sign(params, secret) {
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(base));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
- 
+
 function aliConfigured(env) {
   return Boolean(env.ALI_APP_KEY && env.ALI_APP_SECRET && env.ALI_TRACKING_ID);
 }
- 
+
 async function searchAliExpress(env, keywords, country) {
   const params = {
     app_key: env.ALI_APP_KEY,
@@ -201,7 +201,7 @@ async function searchAliExpress(env, keywords, country) {
   const products = result?.result?.products?.product || [];
   return products.map(normalizeAli).filter((p) => p.url);
 }
- 
+
 function normalizeAli(p) {
   const price = parseFloat(p.target_sale_price);
   const ratePct = parseFloat(String(p.evaluate_rate || '').replace('%', ''));
@@ -224,45 +224,45 @@ function normalizeAli(p) {
     ratePct: isFinite(ratePct) ? ratePct : null,
   };
 }
- 
- 
+
+
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
- 
+
 const MAX_BYTES = 4 * 1024 * 1024;
 const COUNTRIES = ['US','GB','CA','AU','DE','FR','IT','ES','NL','BE','CH','AT','SE','PL','AE','SA','IN','JP','BR','MX','TR'];
- 
+
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.SERPAPI_KEY) {
       return json({ error: 'The search service is not set up yet (missing SERPAPI_KEY).' }, 500);
     }
- 
+
     let form;
     try {
       form = await request.formData();
     } catch {
       return json({ error: 'Could not read your request. Please try again.' }, 400);
     }
- 
+
     const file = form.get('image');
     const description = String(form.get('description') || '').trim().slice(0, 200);
     let country = String(form.get('country') || 'US').toUpperCase();
     if (!COUNTRIES.includes(country)) country = 'US';
     const gl = country.toLowerCase();
- 
+
     const hasImage = file && typeof file === 'object' && file.size > 0;
     if (!hasImage && !description) {
       return json({ error: 'Please upload a photo of the product or type a description.' }, 400);
     }
- 
+
     const notes = [];
     let lensMatches = [];
     let productQuery = description;
- 
+
     if (hasImage) {
       if (file.size > MAX_BYTES) {
         return json({ error: 'The image is too large (max 4 MB). Please use a smaller photo.' }, 400);
@@ -276,7 +276,7 @@ export async function onRequestPost({ request, env }) {
       const id = crypto.randomUUID();
       await env.SHOPIO_IMAGES.put(id, await file.arrayBuffer(), { expirationTtl: 600 });
       const imageUrl = `${new URL(request.url).origin}/api/image/${id}`;
- 
+
       const lens = await serp(
         { engine: 'google_lens', url: imageUrl, country: gl, hl: 'en', q: description || undefined },
         env.SERPAPI_KEY
@@ -284,11 +284,11 @@ export async function onRequestPost({ request, env }) {
       lensMatches = (lens.visual_matches || []).map(normalizeLens);
       if (!productQuery) productQuery = pickQuery(lensMatches);
     }
- 
+
     if (!productQuery) {
       return json({ error: 'We could not recognise this product. Try adding a short description.' }, 200);
     }
- 
+
     // Once AliExpress is connected, the site shows AliExpress only (local stores are skipped, saving a search).
     const aliOnly = true; // the site shows AliExpress only
     const apiReady = aliConfigured(env);
@@ -325,14 +325,15 @@ export async function onRequestPost({ request, env }) {
         }
       }
     }
- 
+
     // LOCAL: stores in the user's country (AliExpress & similar are removed)
         const local = [];
- 
+
     // BUDGET: AliExpress official affiliate API
     let budget = [];
     let aliexpressStatus = 'pending';
     if (!apiReady) {
+      aliFound.forEach((m) => { if (!m.delivery) m.delivery = 'Shipped by AliExpress sellers (time varies)'; });
       budget = rankTop(aliFound, 4);
       aliexpressStatus = 'google';
     } else {
@@ -347,10 +348,10 @@ export async function onRequestPost({ request, env }) {
         notes.push('AliExpress is temporarily unavailable.');
       }
     }
- 
+
     const bestDeal = pickBest([local, budget]);
     
- 
+
     return json({ query: productQuery, country, aliOnly, local, budget, aliexpressStatus, bestDeal, notes });
   } catch (e) {
     const msg = String(e && e.message ? e.message : e);
