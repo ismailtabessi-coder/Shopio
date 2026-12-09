@@ -108,6 +108,23 @@ function isLocal(item) {
   return item.url && !BLOCKED_STORES.test(`${item.store || ''} ${item.url}`);
 }
 
+function pickQuery(matches) {
+  // Choose the title that best agrees with the others (the most common product words),
+  // so one off-topic result (like a news page) cannot decide the search.
+  const stop = new Set(['the','a','an','and','or','for','of','to','in','on','with','by','new','buy','sale','free','shipping']);
+  const words = (t) => new Set(String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !stop.has(w)));
+  const cands = matches.slice(0, 10).filter((m) => m.title).map((m) => ({ m, w: words(m.title) }));
+  if (!cands.length) return '';
+  let best = null, bestScore = -1;
+  for (const c of cands) {
+    let score = 0;
+    for (const o of cands) { if (o === c) continue; for (const w of c.w) if (o.w.has(w)) score++; }
+    if (c.m.price !== null && c.m.price !== undefined) score += 1; // slight preference for real products
+    if (score > bestScore) { best = c; bestScore = score; }
+  }
+  return cleanQuery(best.m.title);
+}
+
 function cleanQuery(title) {
   if (!title) return '';
   return title
@@ -265,7 +282,7 @@ export async function onRequestPost({ request, env }) {
         env.SERPAPI_KEY
       );
       lensMatches = (lens.visual_matches || []).map(normalizeLens);
-      if (!productQuery) productQuery = cleanQuery(lensMatches[0]?.title);
+      if (!productQuery) productQuery = pickQuery(lensMatches);
     }
 
     if (!productQuery) {
