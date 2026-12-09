@@ -119,11 +119,12 @@
       results.appendChild(card(d.bestDeal, { best: true }));
     }
     var cname = COUNTRIES[d.country] || d.country;
-    results.appendChild(section('Brands & stores in ' + cname, 'Local shops — usually faster delivery and easier returns.', d.local, 'No local stores with prices were found for this product.'));
+    if (!d.aliOnly) results.appendChild(section('Brands & stores in ' + cname, 'Local shops — usually faster delivery and easier returns.', d.local, 'No local stores with prices were found for this product.'));
     var emptyAli = d.aliexpressStatus === 'pending' ? 'AliExpress budget deals are coming soon.'
+      : d.aliexpressStatus === 'google' ? 'No AliExpress products found. Try describing the product in a few words.'
       : d.aliexpressStatus === 'error' ? 'AliExpress is temporarily unavailable. Please try again later.'
       : 'No AliExpress products found for this search.';
-    results.appendChild(section('Budget picks on AliExpress', 'Cheaper options with good ratings. Delivery from abroad usually takes longer.', d.budget, emptyAli));
+    results.appendChild(section(d.aliOnly ? 'Top AliExpress picks' : 'Budget picks on AliExpress', 'Cheaper options with good ratings. Delivery from abroad usually takes longer.', d.budget, emptyAli));
     if (d.notes && d.notes.length) results.appendChild(el('p', 'notes', d.notes.join(' ')));
     results.hidden = false;
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
