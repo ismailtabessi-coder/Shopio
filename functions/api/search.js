@@ -289,25 +289,34 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'We could not recognise this product. Try adding a short description.' }, 200);
     }
 
+    // Once AliExpress is connected, the site shows AliExpress only (local stores are skipped, saving a search).
+    const aliOnly = true; // the site shows AliExpress only
+    const apiReady = aliConfigured(env);
     let shopping = [];
-    try {
+    if (!apiReady) try {
       const sh = await serp(
-        { engine: 'google_shopping', q: productQuery, gl, hl: 'en' },
+        { engine: 'google_shopping', q: productQuery + ' aliexpress', gl, hl: 'en' },
         env.SERPAPI_KEY
       );
       shopping = (sh.shopping_results || []).map(normalizeShopping);
     } catch (e) {
-      notes.push('Local store search is temporarily unavailable.');
+      notes.push('Product search is temporarily unavailable.');
     }
 
     // LOCAL: stores in the user's country (AliExpress & similar are removed)
     const localAll = dedupe([...lensMatches.filter((m) => m.price !== null), ...shopping]).filter(isLocal);
-    const local = rankTop(localAll, 4);
+    const local = [];
 
     // BUDGET: AliExpress official affiliate API
     let budget = [];
     let aliexpressStatus = 'pending';
-    if (aliConfigured(env)) {
+    if (!apiReady) {
+      // Until the official AliExpress API is connected: AliExpress items found by Google (normal links, no commission).
+      const isAli = (m) => m.url && /aliexpress/i.test(`${m.store || ''} ${m.url}`);
+      const fromGoogle = dedupe([...lensMatches.filter((m) => m.price !== null), ...shopping]).filter(isAli);
+      budget = rankTop(fromGoogle, 4);
+      aliexpressStatus = 'google';
+    } else {
       try {
         const ali = await searchAliExpress(env, productQuery, country);
         const good = ali.filter((p) => p.ratePct === null || p.ratePct >= 90);
@@ -321,9 +330,9 @@ export async function onRequestPost({ request, env }) {
     }
 
     const bestDeal = pickBest([local, budget]);
-    if (!local.length) notes.push('No local stores with prices were found for this product.');
+    
 
-    return json({ query: productQuery, country, local, budget, aliexpressStatus, bestDeal, notes });
+    return json({ query: productQuery, country, aliOnly, local, budget, aliexpressStatus, bestDeal, notes });
   } catch (e) {
     const msg = String(e && e.message ? e.message : e);
     if (/run out of searches|plan|limit|quota/i.test(msg)) {
